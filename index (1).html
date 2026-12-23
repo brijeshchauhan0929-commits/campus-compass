@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Campus Compass</title>
+<meta name="claude:search" content="A simple campus finder. Search for a room, lab or office, or browse by floor, and read step-by-step directions from the main gate. Uses sample data.">
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#14213d;--mute:#56627a;--line:#cfd6e4;--blue:#173f8a;--on:#fff;--acc:#b85400;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1729;--fg:#eef2fb;--mute:#a9b4cc;--line:#33415f;--blue:#8fb0ff;--on:#0f1729;--acc:#ffa04d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1729;--fg:#eef2fb;--mute:#a9b4cc;--line:#33415f;--blue:#8fb0ff;--on:#0f1729;--acc:#ffa04d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{margin:.2rem 0;color:var(--blue)}h2{font-size:1.2rem;margin:1.2rem 0 .5rem}
+input{width:100%;padding:.9rem;font:inherit;border:2px solid var(--blue);border-radius:.5rem;background:var(--bg);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
+button{font:inherit;cursor:pointer;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:.5rem;padding:.6rem .8rem}
+button[aria-pressed="true"]{background:var(--blue);color:var(--on);border-color:var(--blue)}
+.item{display:block;width:100%;text-align:left;border-width:0 0 1px;border-radius:0;padding:.8rem 0}
+small{display:block;color:var(--mute)}
+li{margin:.4rem 0}
+.done{color:var(--acc);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Campus Compass</h1>
+<small>Sample data: room details are for demonstration.</small>
+<div id="view"></div>
+</main>
+<script>
+const F=["Ground","1st","2nd","3rd"];
+const P=[
+["Admin Office","Offices",0,"A","G01","Mon–Sat, 10 AM–5 PM"],
+["Washroom (Ground)","Washroom",0,"A","Near G05",""],
+["Drinking Water (Ground)","Water",0,"A","Near stairs",""],
+["Classroom 101","Classrooms",1,"A","101",""],
+["Library","Offices",1,"B","110","Mon–Sat, 10 AM–5 PM"],
+["Washroom (1st)","Washroom",1,"B","Near 112",""],
+["Computer Lab 2","Labs",2,"A","204",""],
+["Classroom 201","Classrooms",2,"A","201",""],
+["Drinking Water (2nd)","Water",2,"A","Near 206",""],
+["Electronics Lab","Labs",3,"B","302",""],
+["Exam Office","Offices",3,"A","305","Mon–Sat, 10 AM–5 PM"]
+];
+const V=document.getElementById("view");
+let q="",cat="",floor=null;
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(text,on,fn,cls)=>{const b=el("button",text,cls);if(on!==null)b.setAttribute("aria-pressed",on);b.onclick=fn;return b};
+
+function home(){
+  V.textContent="";
+  const i=el("input");i.type="search";i.placeholder="Room, lab ya office dhundo";i.value=q;i.setAttribute("aria-label","Search places");
+  const cats=el("div",0,"row"),floors=el("div",0,"row"),list=el("div");
+  i.oninput=()=>{q=i.value;draw(list)};
+  ["Classrooms","Labs","Offices","Washroom","Water"].forEach(c=>cats.append(btn(c,cat===c,()=>{cat=cat===c?"":c;home()})));
+  F.forEach((f,n)=>floors.append(btn(f,floor===n,()=>{floor=floor===n?null:n;home()})));
+  V.append(i,cats,el("h2","Browse by floor"),floors,list);
+  draw(list);
+}
+function draw(list){
+  list.textContent="";
+  const s=q.trim().toLowerCase();
+  const found=P.filter(p=>(!cat||p[1]===cat)&&(floor===null||p[2]===floor)&&(p[0]+" "+p[4]).toLowerCase().includes(s));
+  list.append(el("h2",found.length+(found.length===1?" place":" places")));
+  if(!found.length)list.append(el("p","Kuch nahi mila. Dusra naam likho ya filter hata do."));
+  found.forEach(p=>{
+    const b=btn(p[0],null,()=>detail(p),"item");
+    b.append(el("small","Block "+p[3]+", "+F[p[2]]+" floor, "+p[4]));
+    list.append(b);
+  });
+}
+function detail(p){
+  V.textContent="";
+  const [name,,f,block,room,time]=p;
+  const out=el("div");
+  V.append(btn("Back to results",null,home),el("h2",name),el("p","Block "+block+", "+F[f]+" floor, "+room));
+  if(time)V.append(el("p","Timings: "+time));
+  V.append(btn("Get directions",null,e=>{
+    e.target.hidden=true;
+    const steps=["Start at the main gate.","Walk to Block "+block+".",f?"Take the stairs to the "+F[f]+" floor.":"Stay on the ground floor.","Find "+room+"."];
+    const ol=el("ol");steps.forEach(t=>ol.append(el("li",t)));
+    out.append(ol,btn("I have reached",null,ev=>{ev.target.replaceWith(el("p","You have reached "+name+".","done"),btn("Search another place",null,()=>{q="";cat="";floor=null;home()}))}));
+  }),out);
+  scrollTo(0,0);
+}
+home();
+</script>
+</body>
+</html>
